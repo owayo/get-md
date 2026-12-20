@@ -40,7 +40,7 @@ jobs:
 
       # ツールの版は mise.toml が正。mise 本体は公開から 14 日以上たった最新の版を、署名付きの checksum で
       # 確かめて入れる。cache は切る (効いた回だけ clippy / rustfmt が欠ける。jdx/mise-action#215)
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@v5
         with:
           minimum_release_age: 14d
           cache: false
@@ -74,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@v5
         with:
           minimum_release_age: 14d
           cache: false
