@@ -53,7 +53,11 @@ How links, code blocks, and tables are handled in detail: [docs/markdown-convers
 
 ## Requirements
 
+Release binaries are available for macOS (Apple Silicon) and Windows (x64).
+
 - **Chrome or Chromium**: Installed on the system. get-md starts it in headless mode for each run
+
+See the [development guide](docs/development.md) for build and test instructions.
 
 ## Installation
 
@@ -156,37 +160,6 @@ let document = get_md::embedding::fetch(options, &cancellation)?;
 ```
 
 Call this synchronous API on a background worker. Only HTTP/HTTPS URLs without embedded credentials are accepted. Defaults are a 30-second navigation timeout and a 2-second rendering wait. Cancellation is checked between browser operations and during the rendering wait; an in-progress blocking navigation may take until its timeout to return. The owned browser is dropped on success, error, or cancellation. The CLI entry point is `run_cli`; applications do not need to invoke it.
-
-## Development
-
-<!-- standard:dev:start -->
-Requires [mise](https://mise.jdx.dev/). Tool versions are pinned in `mise.toml`.
-
-```bash
-make setup   # Install the toolchain (mise) and dependencies
-make ci      # Run the same checks as CI (no changes)
-```
-
-| Command | Description |
-|---|---|
-| `make setup` | Install the toolchain (mise) and dependencies |
-| `make build` | Build a debug binary |
-| `make release` | Build a release binary |
-| `make run` | Run the debug binary (arguments via ARGS="...") |
-| `make test` | Run the tests |
-| `make lint` | Run clippy with warnings as errors |
-| `make fmt` | Format the code (rewrites files) |
-| `make fmt-check` | Check the formatting (no changes) |
-| `make check` | Run fmt-check and lint (no changes) |
-| `make ci` | Run the same checks as CI (no changes) |
-| `make install` | Install the release binary to INSTALL_PATH (default /usr/local/bin) |
-| `make uninstall` | Remove the binary from INSTALL_PATH |
-| `make clean` | Remove build artifacts |
-
-Run `make` to list every target. Releases are published from GitHub Actions (**Actions → Release → Run workflow**).
-<!-- standard:dev:end -->
-
-The end-to-end tests drive a real Chrome or Chromium, so `make test` compiles them without running them. How to run them and what the tests cover: [docs/development.md](docs/development.md)
 
 ## License
 

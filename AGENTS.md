@@ -147,3 +147,7 @@ make install   # /usr/local/bin にインストール (INSTALL_PATH で変更で
 live in `src/lib.rs`; `src/embedding.rs` exposes the typed application API described
 in README. Keep fetch/credential/Markdown logic shared with the CLI. Embedding must
 not parse host arguments, print results, install process-global handlers, or exit.
+
+## 開発文書
+
+ビルドとテストの手順を変えたら[開発ガイド](docs/development.ja.md)も更新する。重要な設計判断は理由と見送った案を添えて `docs/adr/` に連番で記録し、`docs/adr/README.md` に番号、題名、状態、本文へのリンクを追加する。

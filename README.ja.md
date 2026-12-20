@@ -53,7 +53,11 @@ get-md は、手元にある Chrome か Chromium で URL を開き、JavaScript 
 
 ## 動作環境
 
+配布対象は macOS (Apple Silicon)、Windows (x64) です。
+
 - **Chrome または Chromium**: システムにインストールされていること。get-md は実行のたびにヘッドレスモードで起動します
+
+ビルドとテストの手順は[開発ガイド](docs/development.ja.md)にあります。
 
 ## インストール
 
@@ -74,12 +78,12 @@ cargo install --git https://github.com/owayo/get-md --locked
 
 ### GitHub Releases から
 
-[Releases](https://github.com/owayo/get-md/releases/latest) から自分の環境のアーカイブを取得して展開し、`get-md` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
+[Releases](https://github.com/owayo/get-md/releases/latest) から自分の環境のアーカイブを取得して展開し、`get-md` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<バージョン>.txt` も添付しています。
 
 | プラットフォーム | ファイル |
 |---|---|
-| macOS (Apple Silicon) | `get-md-<版>-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `get-md-<版>-x86_64-pc-windows-msvc.zip` |
+| macOS (Apple Silicon) | `get-md-<バージョン>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `get-md-<バージョン>-x86_64-pc-windows-msvc.zip` |
 
 macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine get-md`。
 
@@ -156,37 +160,6 @@ let document = get_md::embedding::fetch(options, &cancellation)?;
 ```
 
 同期 API なのでバックグラウンドで呼び出してください。URL は認証情報を含まない HTTP と HTTPS に限ります。既定ではページの移動に 30 秒の制限を設け、描画を 2 秒待ちます。ブラウザーの操作の合間と描画待ちの間にキャンセルを確認します。実行中の操作によってはタイムアウトまで待つことがあります。成功、失敗、キャンセルのいずれでもブラウザーを閉じます。アプリから `run_cli` を呼ぶ必要はありません。
-
-## 開発
-
-<!-- standard:dev:start -->
-[mise](https://mise.jdx.dev/) が必要です。ツールの版は `mise.toml` で固定しています。
-
-```bash
-make setup   # ツールチェーン (mise) と依存を取得する
-make ci      # CI と同じ検査 (書き換えない)
-```
-
-| コマンド | 説明 |
-|---|---|
-| `make setup` | ツールチェーン (mise) と依存を取得する |
-| `make build` | デバッグ版をビルドする |
-| `make release` | リリース版をビルドする |
-| `make run` | デバッグ版を実行する (引数は ARGS="...") |
-| `make test` | テストを実行する |
-| `make lint` | clippy を警告ゼロで通す |
-| `make fmt` | コードを整形する (書き換える) |
-| `make fmt-check` | 整形済みかを確かめる (書き換えない) |
-| `make check` | 整形と静的検査 (書き換えない) |
-| `make ci` | CI と同じ検査 (書き換えない) |
-| `make install` | リリース版を INSTALL_PATH (既定 /usr/local/bin) に入れる |
-| `make uninstall` | INSTALL_PATH から取り除く |
-| `make clean` | ビルド成果物を消す |
-
-`make` でターゲットの一覧を表示します。リリースは GitHub Actions で行います (**Actions → Release → Run workflow**)。
-<!-- standard:dev:end -->
-
-E2E テストは実際の Chrome / Chromium を操作するため、`make test` ではビルドだけして実行しません。実行方法とテストの範囲は [docs/development.ja.md](docs/development.ja.md) を参照してください。
 
 ## ライセンス
 
