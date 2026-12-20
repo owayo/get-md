@@ -74,13 +74,12 @@ cargo install --git https://github.com/owayo/get-md --locked
 
 ### From GitHub Releases
 
-Download the archive for your platform from [Releases](https://github.com/owayo/get-md/releases/latest), extract it, and put `get-md` on your `PATH`. Each release also includes `SHA256SUMS` for checking the downloads.
+Download the archive for your platform from [Releases](https://github.com/owayo/get-md/releases/latest), extract it, and put `get-md` on your `PATH`. Each release also includes `SHA256SUMS-<version>.txt` for checking the downloads.
 
 | Platform | Archive |
 |---|---|
-| macOS (Intel) | `get-md-x86_64-apple-darwin.tar.gz` |
-| macOS (Apple Silicon) | `get-md-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `get-md-x86_64-pc-windows-msvc.zip` |
+| macOS (Apple Silicon) | `get-md-<version>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `get-md-<version>-x86_64-pc-windows-msvc.zip` |
 
 On macOS, if you downloaded the archive with a browser, remove the quarantine attribute before running it: `xattr -d com.apple.quarantine get-md`.
 
@@ -145,6 +144,19 @@ When get-md removes hidden content or invisible characters, the progress display
 
 Every option, more examples, how selectors and file output behave, and the front matter rules: [docs/usage.md](docs/usage.md). `get-md --help` prints the option list in your terminal.
 
+## Embedding in an application
+
+`get_md::embedding::fetch(FetchOptions, &Cancellation)` returns a structured `Document` with Markdown, the requested and final URLs, and the page title. It uses the same Chrome extraction, hidden-content filtering, invisible-character removal, and Markdown conversion as the CLI. It does not read host arguments, print the result, or write an output file. Chrome/Chromium is still required and runs as a child process.
+
+```rust,no_run
+let options = get_md::embedding::FetchOptions::new("https://example.com");
+let cancellation = get_md::embedding::Cancellation::default();
+let document = get_md::embedding::fetch(options, &cancellation)?;
+# Ok::<(), anyhow::Error>(())
+```
+
+Call this synchronous API on a background worker. Only HTTP/HTTPS URLs without embedded credentials are accepted. Defaults are a 30-second navigation timeout and a 2-second rendering wait. Cancellation is checked between browser operations and during the rendering wait; an in-progress blocking navigation may take until its timeout to return. The owned browser is dropped on success, error, or cancellation. The CLI entry point is `run_cli`; applications do not need to invoke it.
+
 ## Development
 
 <!-- standard:dev:start -->
@@ -162,7 +174,6 @@ make ci      # Run the same checks as CI (no changes)
 | `make release` | Build a release binary |
 | `make run` | Run the debug binary (arguments via ARGS="...") |
 | `make test` | Run the tests |
-| `make test-e2e` | Run the end-to-end tests with Chrome or Chromium (not part of CI) |
 | `make lint` | Run clippy with warnings as errors |
 | `make fmt` | Format the code (rewrites files) |
 | `make fmt-check` | Check the formatting (no changes) |
@@ -182,25 +193,3 @@ The end-to-end tests drive a real Chrome or Chromium, so `make test` compiles th
 <!-- standard:license:start -->
 [MIT](LICENSE)
 <!-- standard:license:end -->
-
-## Embedding in an application
-
-`get_md::embedding::fetch(FetchOptions, &Cancellation)` returns a structured `Document`
-with Markdown, the requested and final URLs, and the page title. It uses the same
-Chrome extraction, hidden-content filtering, invisible-character removal, and
-Markdown conversion as the CLI. It does not read host arguments, print the result,
-or write an output file. Chrome/Chromium is still required and runs as a child process.
-
-```rust,no_run
-let options = get_md::embedding::FetchOptions::new("https://example.com");
-let cancellation = get_md::embedding::Cancellation::default();
-let document = get_md::embedding::fetch(options, &cancellation)?;
-# Ok::<(), anyhow::Error>(())
-```
-
-Call this synchronous API on a background worker. Only HTTP/HTTPS URLs without
-embedded credentials are accepted. Defaults are a 30-second navigation timeout and
-a 2-second rendering wait. Cancellation is checked between browser operations and
-during the rendering wait; an in-progress blocking navigation may take until its
-timeout to return. The owned browser is dropped on success, error, or cancellation.
-The CLI entry point is `run_cli`; applications do not need to invoke it.

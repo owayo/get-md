@@ -75,7 +75,7 @@ mise.toml       # ツールチェーン (Rust) の版の正
 .github/
   workflows/
     ci.yml      # CI (quality: Linux / macOS で make setup と make ci、build: 配布する target のビルドと Windows のテスト)
-    release.yml # リリース (版の更新、ビルド、SHA256SUMS 付きの GitHub Release、Homebrew tap の更新)
+    release.yml # リリース (版の更新、ビルド、SHA256SUMS-<版>.txt 付きの GitHub Release、Homebrew tap の更新)
 ```
 
 ## Development
@@ -139,7 +139,7 @@ make install   # /usr/local/bin にインストール (INSTALL_PATH で変更で
 - Unicode のデータの版はそろえる。icu_properties の組み込みのデータ (ICU 78) と data/unicode/ はどちらも Unicode 17.0。版を上げるときは両方を同じ版にする (手順は docs/development.md)
 - `idle_browser_timeout` は `timeout + 30s` のバッファを saturating 加算で設定する
 - バージョニングは CalVer (YY.M.counter) 形式
-- リリースワークフローは版を JST の YY.M.counter で決め、同じタグが既にあれば止める。Cargo.lock は `cargo update --workspace` で自パッケージの版だけを合わせ、失敗した場合はコミット・タグ作成前で停止する。Homebrew の formula の sha256 は、Release に添付した `SHA256SUMS` から読む
+- リリースワークフローは版を JST の YY.M.counter で決め、同じタグが既にあれば止める。Cargo.lock は `cargo update --workspace` で自パッケージの版だけを合わせ、失敗した場合はコミット・タグ作成前で停止する。Homebrew の formula の sha256 は、Release に添付した `SHA256SUMS-<版>.txt` から読む
 
 ## Library API
 

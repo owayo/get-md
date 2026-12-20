@@ -37,43 +37,43 @@ endif
 
 ## 準備
 
-setup: ## ツールチェーンと依存を取得する
+setup: ## Install the toolchain (mise) and dependencies
 	@if [ -n "$(MISE)" ]; then "$(MISE)" install; fi
 	$(RUN) cargo fetch $(CARGO_FLAGS)
 
 ## ビルド
 
-build: ## デバッグ版をビルドする
+build: ## Build a debug binary
 	$(RUN) cargo build $(CARGO_FLAGS)
 
-release: ## リリース版をビルドする
+release: ## Build a release binary
 	$(RUN) cargo build --release $(CARGO_FLAGS)
 
-run: ## デバッグ版を実行する（引数は ARGS="..."）
+run: ## Run the debug binary (arguments via ARGS="...")
 	$(RUN) cargo run $(CARGO_FLAGS) -- $(ARGS)
 
 ## 検査
 
 # tests/e2e.rs は Chrome/Chromium が必要なため #[ignore] を付ける。
 # make test はビルドのみ、make test-e2e は実行まで行う。
-test: ## テストを実行する
+test: ## Run the tests
 	$(RUN) cargo test $(CARGO_FLAGS)
 
 test-e2e: ## Chrome/Chromium を使う E2E テストを実行する（CI 対象外）
 	$(RUN) cargo test $(CARGO_FLAGS) --test e2e -- --ignored
 
-lint: ## clippy を警告ゼロで実行する
+lint: ## Run clippy with warnings as errors
 	$(RUN) cargo clippy $(CARGO_FLAGS) --all-targets -- -D warnings
 
-fmt: ## コードを整形する（書き換える）
+fmt: ## Format the code (rewrites files)
 	$(RUN) cargo fmt --all
 
-fmt-check: ## 整形済みか確認する（書き換えない）
+fmt-check: ## Check the formatting (no changes)
 	$(RUN) cargo fmt --all -- --check
 
-check: fmt-check lint ## 整形と静的検査を実行する（書き換えない）
+check: fmt-check lint ## Run fmt-check and lint (no changes)
 
-ci: check test ## CI と同じ検査を実行する（書き換えない）
+ci: check test ## Run the same checks as CI (no changes)
 
 ## インストール
 
@@ -81,20 +81,20 @@ ci: check test ## CI と同じ検査を実行する（書き換えない）
 # 検証結果を inode ごとにキャッシュするため、実行中または直前に実行したバイナリへ
 # cp で上書きすると起動直後に SIGKILL（終了コード 137）で止まる。同じディレクトリ
 # 内の一時ファイルを rename すれば inode ごと入れ替わる。
-install: release ## リリース版を INSTALL_PATH（既定 /usr/local/bin）へ入れる
+install: release ## Install the release binary to INSTALL_PATH (default /usr/local/bin)
 	@mkdir -p "$(INSTALL_PATH)"
 	cp "target/release/$(BINARY_NAME)" "$(INSTALL_PATH)/$(BINARY_NAME).new"
 	mv -f "$(INSTALL_PATH)/$(BINARY_NAME).new" "$(INSTALL_PATH)/$(BINARY_NAME)"
 
-uninstall: ## INSTALL_PATH からバイナリを削除する
+uninstall: ## Remove the binary from INSTALL_PATH
 	rm -f "$(INSTALL_PATH)/$(BINARY_NAME)"
 
-clean: ## ビルド成果物を削除する
+clean: ## Remove build artifacts
 	$(RUN) cargo clean
 
 ## ヘルプ
 
-help: ## この一覧を表示する
+help: ## Show this help
 	@echo "$(BINARY_NAME) の開発タスク"
 	@echo ""
 	@echo "使い方: make <target>"

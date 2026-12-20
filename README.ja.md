@@ -74,13 +74,12 @@ cargo install --git https://github.com/owayo/get-md --locked
 
 ### GitHub Releases から
 
-[Releases](https://github.com/owayo/get-md/releases/latest) から自分の環境のアーカイブを取得して展開し、`get-md` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS` も添付しています。
+[Releases](https://github.com/owayo/get-md/releases/latest) から自分の環境のアーカイブを取得して展開し、`get-md` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
 
 | プラットフォーム | ファイル |
 |---|---|
-| macOS (Intel) | `get-md-x86_64-apple-darwin.tar.gz` |
-| macOS (Apple Silicon) | `get-md-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `get-md-x86_64-pc-windows-msvc.zip` |
+| macOS (Apple Silicon) | `get-md-<版>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `get-md-<版>-x86_64-pc-windows-msvc.zip` |
 
 macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine get-md`。
 
@@ -145,6 +144,19 @@ topic: "example"
 
 全オプションとほかの使用例、セレクタとファイル出力の細かな挙動、front matter の決まりは [docs/usage.ja.md](docs/usage.ja.md) にあります。端末では `get-md --help` でオプションの一覧を確認できます。
 
+## アプリケーションへの組み込み
+
+`get_md::embedding::fetch(FetchOptions, &Cancellation)` は、Markdown、指定した URL、最終的な URL、ページのタイトルを `Document` にまとめて返します。CLI と同じ処理で Chrome から本文を抽出し、非表示の要素と不可視文字を除いて Markdown に変換します。引数の読み取り、結果の表示、ファイルへの書き込みは呼び出し側に任せます。子プロセスで Chrome または Chromium を起動します。
+
+```rust,no_run
+let options = get_md::embedding::FetchOptions::new("https://example.com");
+let cancellation = get_md::embedding::Cancellation::default();
+let document = get_md::embedding::fetch(options, &cancellation)?;
+# Ok::<(), anyhow::Error>(())
+```
+
+同期 API なのでバックグラウンドで呼び出してください。URL は認証情報を含まない HTTP と HTTPS に限ります。既定ではページの移動に 30 秒の制限を設け、描画を 2 秒待ちます。ブラウザーの操作の合間と描画待ちの間にキャンセルを確認します。実行中の操作によってはタイムアウトまで待つことがあります。成功、失敗、キャンセルのいずれでもブラウザーを閉じます。アプリから `run_cli` を呼ぶ必要はありません。
+
 ## 開発
 
 <!-- standard:dev:start -->
@@ -162,7 +174,6 @@ make ci      # CI と同じ検査 (書き換えない)
 | `make release` | リリース版をビルドする |
 | `make run` | デバッグ版を実行する (引数は ARGS="...") |
 | `make test` | テストを実行する |
-| `make test-e2e` | Chrome / Chromium を使う E2E テストを実行する (CI の対象外) |
 | `make lint` | clippy を警告ゼロで通す |
 | `make fmt` | コードを整形する (書き換える) |
 | `make fmt-check` | 整形済みかを確かめる (書き換えない) |

@@ -1,7 +1,7 @@
 # get-md のリリース。Actions > Release > Run workflow で、版の更新からコミットとタグ、ビルド、
 # Release の作成、Homebrew の tap の更新までを行う。
 #
-# - 配るのは macOS (Apple Silicon / Intel) と Windows (x86_64)。Linux には配らない
+# - 配るのは macOS (Apple Silicon のみ) と Windows (x86_64)。Linux には配らない
 # - build の matrix は ci.yml の build と同じ組にする (dry_run では build が走らないので、配布物を
 #   作れることは ci.yml の build で確かめる)
 # - 配布は Homebrew の tap (owayo/homebrew-get-md) だけ。winget には出していない
@@ -107,7 +107,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Cargo.toml Cargo.lock
-          git commit -m "Release ${TAG}"
+          git commit -m "chore(release): ${TAG}"
           git tag -a "${TAG}" -m "Release ${TAG}"
           # ブランチとタグを 1 回で送る。--atomic で、ブランチが先に進んでいて片方だけが通ることを防ぐ
           git push --atomic origin "HEAD:refs/heads/${DEFAULT_BRANCH}" "refs/tags/${TAG}"
@@ -135,8 +135,6 @@ jobs:
         include:
           - os: macos-latest
             target: aarch64-apple-darwin
-          - os: macos-latest
-            target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
     steps:
@@ -164,15 +162,15 @@ jobs:
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      # 添付の名前は <bin>-<target>.tar.gz (Windows は .zip)。中身はバイナリだけを最上位に置く
+      # 添付の名前は <bin>-<version>-<target>.tar.gz (Windows は .zip)。中身はバイナリだけを最上位に置く
       # (Homebrew の formula がこの形を前提にする)
       - name: Package
         id: package
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-          TAR_GZ: ${{ env.BINARY_NAME }}-${{ matrix.target }}.tar.gz
-          ZIP: ${{ env.BINARY_NAME }}-${{ matrix.target }}.zip
+          TAR_GZ: ${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-${{ matrix.target }}.tar.gz
+          ZIP: ${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-${{ matrix.target }}.zip
         run: |
           set -euo pipefail
           cd "target/${TARGET}/release"
@@ -208,27 +206,28 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: release
-          pattern: ${{ env.BINARY_NAME }}-*
+          pattern: ${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-*
           merge-multiple: true
           skip-decompress: true
 
       - name: Write SHA256SUMS
         id: files
         env:
+          VERSION: ${{ needs.prepare-release.outputs.version }}
           EXPECTED: ${{ needs.build.outputs.assets }}
         run: |
           set -euo pipefail
           cd release
-          # 添付は build の target ごとに 1 つ: <bin>-<target>.tar.gz か Windows の <bin>-<target>.zip の、空でない
+          # 添付は build の target ごとに 1 つ: <bin>-<version>-<target>.tar.gz か Windows の <bin>-<version>-<target>.zip の、空でない
           # 通常のファイル。展開された .exe・ディレクトリ・隠しファイルが混ざったり数が合わなかったりしたら、
           # Release を作る前に止める
           shopt -s nullglob dotglob
           files=(*)
           for f in "${files[@]}"; do
             case "${f}" in
-              "${BINARY_NAME}"-*-windows-*.zip | "${BINARY_NAME}"-*.tar.gz) ;;
+              "${BINARY_NAME}-${VERSION}"-*-windows-*.zip | "${BINARY_NAME}-${VERSION}"-*.tar.gz) ;;
               *)
-                echo "::error::Unexpected entry in release/: ${f} (expected ${BINARY_NAME}-<target>.tar.gz or .zip)"
+                echo "::error::Unexpected entry in release/: ${f} (expected ${BINARY_NAME}-${VERSION}-<target>.tar.gz or .zip)"
                 exit 1
                 ;;
             esac
@@ -241,8 +240,8 @@ jobs:
             echo "::error::release/ has ${#files[@]} assets, expected ${EXPECTED} (one per build target)"
             exit 1
           fi
-          sha256sum -- "${files[@]}" > SHA256SUMS
-          cat SHA256SUMS
+          sha256sum -- "${files[@]}" > "SHA256SUMS-${VERSION}.txt"
+          sha256sum --check "SHA256SUMS-${VERSION}.txt"
           echo "assets=$(printf '%s ' *)" >> "$GITHUB_OUTPUT"
 
       # タイトルはタグ名だけ。本文は導入の手順で、変更点は generate_release_notes が後ろに足す
@@ -262,11 +261,11 @@ jobs:
 
             ### Download
 
-            Download `${{ env.BINARY_NAME }}-<target>.tar.gz` for your platform from the assets below (`.zip` on Windows), extract it and put `${{ env.BINARY_NAME }}` on your `PATH`. `SHA256SUMS` lists the checksums of all assets.
+            On macOS, only Apple Silicon is supported. Download `${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-<target>.tar.gz` for your platform from the assets below (`.zip` on Windows), extract it and put `${{ env.BINARY_NAME }}` on your `PATH`. `SHA256SUMS-${{ needs.prepare-release.outputs.version }}.txt` lists the checksums of all assets.
 
             ```bash
-            curl -fLO https://github.com/${{ github.repository }}/releases/download/${{ needs.prepare-release.outputs.tag }}/${{ env.BINARY_NAME }}-aarch64-apple-darwin.tar.gz
-            tar -xzf ${{ env.BINARY_NAME }}-aarch64-apple-darwin.tar.gz
+            curl -fLO https://github.com/${{ github.repository }}/releases/download/${{ needs.prepare-release.outputs.tag }}/${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-aarch64-apple-darwin.tar.gz
+            tar -xzf ${{ env.BINARY_NAME }}-${{ needs.prepare-release.outputs.version }}-aarch64-apple-darwin.tar.gz
             ```
 
             get-md drives the Chrome or Chromium installed on your system, so install one of them first.
@@ -331,7 +330,7 @@ jobs:
             echo "state=not-configured" >> "$GITHUB_OUTPUT"
           fi
 
-      # 全部の添付を取り直さず、公開した SHA256SUMS から formula が指す 2 つ (macOS だけ) の sha256 を読む
+      # 全部の添付を取り直さず、公開した SHA256SUMS から formula が指す macOS 版の sha256 を読む
       - name: Read the checksums
         id: sums
         if: steps.app.outputs.enabled == 'true'
@@ -339,10 +338,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --pattern SHA256SUMS --dir "${RUNNER_TEMP}"
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            asset="${BINARY_NAME}-${target}.tar.gz"
-            sum=$(awk -v f="${asset}" '$2 == f { print $1 }' "${RUNNER_TEMP}/SHA256SUMS")
+          gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --pattern "SHA256SUMS-${TAG#v}.txt" --dir "${RUNNER_TEMP}"
+          for target in aarch64-apple-darwin; do
+            asset="${BINARY_NAME}-${TAG#v}-${target}.tar.gz"
+            sum=$(awk -v f="${asset}" '$2 == f { print $1 }' "${RUNNER_TEMP}/SHA256SUMS-${TAG#v}.txt")
             if [ "${#sum}" -ne 64 ]; then
               echo "::error::SHA256SUMS has no entry for ${asset}"
               exit 1
@@ -379,7 +378,6 @@ jobs:
           HOMEPAGE: ${{ github.server_url }}/${{ github.repository }}
           URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.prepare-release.outputs.tag }}
           SHA_MACOS_ARM: ${{ steps.sums.outputs.aarch64_apple_darwin }}
-          SHA_MACOS_INTEL: ${{ steps.sums.outputs.x86_64_apple_darwin }}
         run: |
           set -euo pipefail
           # Homebrew のクラス名の規則 (Formulary.class_s): 先頭と - _ . の直後を大文字にしてつなぐ (get-md → GetMd)
@@ -394,13 +392,9 @@ jobs:
             license "MIT"
 
             on_macos do
-              if Hardware::CPU.arm?
-                url "${URL}/${BINARY_NAME}-aarch64-apple-darwin.tar.gz"
-                sha256 "${SHA_MACOS_ARM}"
-              else
-                url "${URL}/${BINARY_NAME}-x86_64-apple-darwin.tar.gz"
-                sha256 "${SHA_MACOS_INTEL}"
-              end
+              url "${URL}/${BINARY_NAME}-${TAG#v}-aarch64-apple-darwin.tar.gz"
+              sha256 "${SHA_MACOS_ARM}"
+              depends_on arch: :arm64
             end
 
             def install
@@ -423,7 +417,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "${BINARY_NAME} ${TAG}"
+          git commit -m "chore(release): ${TAG}"
           git push
           echo "state=updated" >> "$GITHUB_OUTPUT"
 
